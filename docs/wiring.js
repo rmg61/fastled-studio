@@ -2,7 +2,7 @@ let wires=[],wiringMode=false,placingLED=false,wireSource=null;
 const ledButton=document.createElement('button');ledButton.id='addLED';ledButton.textContent='+ Individual LED';$('addElements').append(ledButton);
 $('layout').append(new Option('Individual LED','led'));
 const wirePanel=document.createElement('section');wirePanel.className='wire-panel';
-wirePanel.innerHTML='<h2>Data wiring</h2><button id="wireMode">Wire elements</button> <button id="cancelWire">Cancel</button><p id="wireHint" role="status">Click Wire elements, then click a source and destination on the canvas.</p><label>Connection<select id="wireList" aria-label="Wired connection"></select></label><button id="disconnect">Delete connection</button><p class="hint">One data chain: OUT of one element to START of the next. Individual LEDs connect the same way. No branching or loops. Disconnected elements follow the connected chains in the LED array. These are data connections; power and ground are not simulated.</p>';
+wirePanel.innerHTML='<h2>Data wiring</h2><button id="wireMode">Wire elements</button> <button id="cancelWire">Cancel</button><p id="wireHint" role="status">Click Wire elements, then click a source and destination on the canvas.</p><label>From (OUT)<select id="wireFrom"></select></label><label>To (START)<select id="wireTo"></select></label><button id="connectElements">Connect elements</button> <button id="wireAll">Wire all in order</button><label>Connection<select id="wireList" aria-label="Wired connection"></select></label><button id="disconnect">Delete connection</button><p class="hint">One data chain: OUT of one element to START of the next. Individual LEDs connect the same way. Choose any element types above or click them in wiring mode. Connecting replaces occupied ports; loops are rejected. Wire all in order joins every element in one chain. Disconnected elements follow the connected chains in the LED array. These are data connections; power and ground are not simulated.</p>';
 panel.after(wirePanel);
 function validateWiring(items,edges){
   if(!Array.isArray(edges)||edges.length>items.length)throw Error('Invalid wiring');
@@ -17,14 +17,22 @@ orderedElements=()=>{
   for(const root of [...roots,...elements]){let e=root;while(e&&!seen.has(e.id)){result.push(e);seen.add(e.id);e=byId.get(out.get(e.id));}}
   return result;
 };
-function connect(from,to){const proposed=[...wires,{from,to}];try{validateWiring(elements,proposed)}catch(e){$('wireHint').textContent=e.message+'. Delete an existing connection first.';return false}wires=proposed;wireSource=null;sync();$('wireHint').textContent='Connected. Click another source to continue the chain.';return true;}
+function connect(from,to){
+  const proposed=[...wires.filter(w=>w.from!==from&&w.to!==to),{from,to}];
+  try{validateWiring(elements,proposed)}catch(e){$('wireHint').textContent=e.message+'. Existing connections were kept.';return false}
+  wires=proposed;wireSource=null;sync();$('wireHint').textContent='Connected OUT to START. Existing connections on those two ports were replaced.';return true;
+}
 function wiringSync(){
   const ids=new Set(elements.map(e=>e.id));wires=wires.filter(w=>ids.has(w.from)&&ids.has(w.to));if(!ids.has(wireSource))wireSource=null;
   const indexMap=new Map();let i=0;for(const e of orderedElements()){indexMap.set(e.id,i);i+=e.count;}
   const existing=$('wireList').value;$('wireList').replaceChildren(...wires.map((w,i)=>new Option(`#${indexMap.get(w.from)} ${elements.find(e=>e.id===w.from).type} OUT → #${indexMap.get(w.to)} ${elements.find(e=>e.id===w.to).type} START`,i)));
   if(wires.length)$('wireList').value=Number(existing)<wires.length?existing:'0';$('disconnect').disabled=!wires.length;
+  for(const id of ['wireFrom','wireTo']){const previous=$(id).value;$(id).replaceChildren(...elements.map(e=>new Option(`${e.type} ${e.id} · first #${indexMap.get(e.id)}`,e.id)));if(elements.some(e=>String(e.id)===String(previous)))$(id).value=previous;else if(id==='wireFrom'&&ids.has(selected))$(id).value=selected;else $(id).value=elements[id==='wireTo'?1:0]?.id??'';}
+  $('connectElements').disabled=elements.length<2;$('wireAll').disabled=elements.length<2;
   const e=chosen();if(e?.type==='led'){$('count').disabled=true;$('count').value=1;$('size').disabled=true;$('sizeNumber').disabled=true;$('rotation').disabled=true;}
 }
+$('connectElements').onclick=()=>connect(Number($('wireFrom').value),Number($('wireTo').value));
+$('wireAll').onclick=()=>{const order=orderedElements();wires=order.slice(1).map((e,i)=>({from:order[i].id,to:e.id}));wireSource=null;sync();$('wireHint').textContent=`All ${order.length} elements connected in one continuous chain.`;};
 const unwiredSync=sync;sync=()=>{unwiredSync();wiringSync()};
 const previousLayoutChange=$('layout').onchange;
 $('layout').onchange=()=>{previousLayoutChange();const e=chosen();if(e?.type==='led'){e.count=1;e.size=1;e.width=1;sync()}};
@@ -58,3 +66,4 @@ const unwiredProject=project;project=()=>({...unwiredProject(),wires:wires.map(w
 const unwiredExport=$('export').onclick;
 $('export').onclick=()=>{const order=orderedElements();let start=0;const lines=order.map(e=>{const line=`// ${e.type} ${e.id}: leds[${start}..${start+e.count-1}]`;start+=e.count;return line});const comments=['// FastLED Studio data order: wire physical OUT to the next START.',...lines,''].join('\n');download('FastLEDStudio.ino',comments+(mode==='designer'?generated():$('code').value),'text/plain');};
 sync();
+
