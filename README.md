@@ -1,5 +1,9 @@
 # FastLED Studio
 
+[Version 1](https://rmg61.github.io/fastled-studio/) · [Version 2 — LightScript](https://rmg61.github.io/fastled-studio/v2/)
+
+Version 2 adds a visual scene builder and readable LightScript language with timed sequences, button events, microphone brightness and FastLED C++ export. Every element retains its own LED count. See [the V2 guide](docs/v2/README.md). Tests: `node tests/lightscript.cjs` and `node tests/v2-integration.cjs`.
+
 A web-based LED layout designer and limited FastLED sketch simulator.
 
 ## Run
