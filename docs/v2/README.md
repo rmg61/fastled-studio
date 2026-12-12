@@ -64,3 +64,7 @@ The generated sketch uses WS2812B, GRB, data pin 5, an active-low button on pin 
 Limits: 4096 LEDs, 1024 per resizable element, 64 scenes, 4096 targets, 256 sequence steps, 65535 effect assignments, and 1 MB of script text. Hardware RAM and CPU limits may be lower. C++ hardware compilation/upload has not been verified in this environment.
 
 Parser/runtime, scene timing, event resume, mic brightness, project persistence, individual element counts and C++ generation have automated checks. The editor and preview were also exercised in Chrome.
+
+Matrices use explicit Rows and Columns, calculate their own LED count, and retain equal horizontal/vertical spacing. A 16×16 matrix has 256 LEDs and square geometry.
+
+Open Language help (or F1) for the searchable, resizable LightScript 0.1 reference, including effects, targets, scenes, sequences, inputs, examples, export defaults and limits.
